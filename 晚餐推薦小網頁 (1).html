@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今晚吃什麼？</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #fffaf0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #ff8a65;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .filters label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wheel {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      border: 10px solid #ffd54f;
+      overflow: hidden;
+      margin-top: 30px;
+    }
+    .wheel canvas {
+      width: 100%;
+      height: 100%;
+    }
+    .pointer {
+      width: 0; 
+      height: 0; 
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-bottom: 25px solid #ff8a65;
+      position: absolute;
+      top: -25px;
+      left: calc(50% - 15px);
+      z-index: 10;
+    }
+    .spin-btn {
+      margin-top: 20px;
+      background-color: #ffca28;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 20px;
+      font-size: 20px;
+      color: #4e342e;
+      background-color: #fff3e0;
+      padding: 15px 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    .mascot {
+      margin-top: 30px;
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+    }
+    .mascot img {
+      width: 100px;
+      height: auto;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🍜 今晚吃什麼？</h1>
+
+  <div class="filters">
+    <label><input type="checkbox" value="中式" /> 中式</label>
+    <label><input type="checkbox" value="日式" /> 日式</label>
+    <label><input type="checkbox" value="韓式" /> 韓式</label>
+    <label><input type="checkbox" value="清爽" /> 清爽</label>
+    <label><input type="checkbox" value="重口味" /> 重口味</label>
+    <label><input type="checkbox" value="辣" /> 有辣</label>
+    <label><input type="checkbox" value="湯" /> 有湯</label>
+    <label><input type="checkbox" value="乾" /> 無湯</label>
+  </div>
+
+  <button class="spin-btn" onclick="spinWheel()">🎡 轉輪盤！</button>
+
+  <div class="wheel">
+    <div class="pointer"></div>
+    <canvas id="wheelCanvas" width="300" height="300"></canvas>
+  </div>
+
+  <div class="result" id="result">請勾選條件後點擊上方按鈕喔！</div>
+
+  <div class="mascot">
+    <img src="https://assets.pokemon.com/assets/cms2/img/pokedex/full/132.png" alt="百變怪">
+    <img src="https://assets.pokemon.com/assets/cms2/img/pokedex/full/132.png" alt="百變怪">
+    <img src="https://assets.pokemon.com/assets/cms2/img/pokedex/full/132.png" alt="百變怪">
+  </div>
+
+  <script>
+    const dinners = [
+      { name: "壽喜燒", tags: ["日式", "湯", "甜口"] },
+      { name: "泡菜豆腐鍋", tags: ["韓式", "湯", "辣"] },
+      { name: "涼拌雞絲", tags: ["中式", "清爽", "乾"] },
+      { name: "炸豬排蓋飯", tags: ["日式", "重口味", "乾"] },
+      { name: "鍋燒意麵", tags: ["中式", "湯"] },
+      { name: "海鮮粥", tags: ["中式", "湯", "清爽"] },
+      { name: "打拋豬飯", tags: ["辣", "重口味", "乾"] },
+      { name: "味噌湯＋鮭魚飯糰", tags: ["日式", "湯", "清爽"] },
+      { name: "火鍋", tags: ["中式", "湯", "重口味"] },
+      { name: "滷肉飯", tags: ["中式", "乾", "重口味"] },
+      { name: "鍋貼", tags: ["中式", "乾"] },
+      { name: "滷味", tags: ["中式", "湯", "乾", "重口味"] },
+      { name: "麻辣燙", tags: ["中式", "湯", "辣", "重口味"] },
+      { name: "麥當勞", tags: ["其他速食", "重口味", "乾"] },
+      { name: "其他速食", tags: ["其他速食", "重口味", "乾"] },
+      { name: "涼麵", tags: ["中式", "清爽", "乾"] },
+      { name: "鴨香煲", tags: ["中式", "湯", "重口味"] },
+      { name: "港式小點心", tags: ["港式", "乾", "清爽"] },
+      { name: "酸辣海鮮湯", tags: ["中式", "湯", "辣", "清爽"] },
+      { name: "麵線", tags: ["中式", "湯"] },
+      { name: "SUBWAY", tags: ["其他速食", "清爽", "乾"] },
+      { name: "鐵板燒", tags: ["中式", "重口味", "乾"] },
+      { name: "粥師傅", tags: ["中式", "湯", "清爽"] },
+      { name: "黃悶雞米飯", tags: ["中式", "湯", "重口味"] },
+      { name: "雞肉飯", tags: ["中式", "乾", "清爽"] },
+      { name: "羹麵", tags: ["中式", "湯", "重口味"] },
+      { name: "炒飯炒麵", tags: ["中式", "乾", "重口味"] }
+    ];
+
+    function spinWheel() {
+      const selectedTags = Array.from(document.querySelectorAll("input[type=checkbox]:checked")).map(i => i.value);
+      let filtered = dinners.filter(d => selectedTags.every(tag => d.tags.includes(tag)));
+      if (filtered.length === 0) filtered = dinners;
+      const wheel = document.getElementById("wheelCanvas");
+      const ctx = wheel.getContext("2d");
+      const count = filtered.length;
+      const angle = (2 * Math.PI) / count;
+
+      ctx.clearRect(0, 0, 300, 300);
+      filtered.forEach((item, i) => {
+        ctx.beginPath();
+        ctx.moveTo(150, 150);
+        ctx.fillStyle = `hsl(${(i * 360) / count}, 70%, 80%)`;
+        ctx.arc(150, 150, 150, i * angle, (i + 1) * angle);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(150, 150);
+        ctx.rotate(i * angle + angle / 2);
+        ctx.fillStyle = "#333";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(item.name, 60, 5);
+        ctx.restore();
+      });
+
+      let rotation = 0;
+      const target = Math.floor(Math.random() * count);
+      const targetAngle = (count - target) * angle - angle / 2;
+
+      const animate = () => {
+        rotation += (targetAngle - rotation) * 0.1;
+        wheel.style.transform = `rotate(${rotation}rad)`;
+        document.getElementById("wheelCanvas").style.display = "block";
+        if (Math.abs(rotation - targetAngle) > 0.01) {
+          requestAnimationFrame(animate);
+        } else {
+          document.getElementById("result").textContent = `今晚推薦：${filtered[target].name}！`;
+        }
+      };
+      animate();
+    }
+  </script>
+</body>
+</html>
